@@ -11,7 +11,10 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Pin to ubuntu-22.04 (glibc 2.35) so the wheel's GLIBC symbol requirements
+    # stay below Streamlit Cloud's Debian 13 (glibc 2.41). ubuntu-latest now
+    # ships glibc 2.43, which produces wheels that fail to import there.
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
