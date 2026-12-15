@@ -11,30 +11,31 @@ permissions:
 
 jobs:
   build:
-    # Pin to ubuntu-22.04 (glibc 2.35) so the wheel's GLIBC symbol requirements
-    # stay below Streamlit Cloud's Debian 13 (glibc 2.41). ubuntu-latest now
-    # ships glibc 2.43, which produces wheels that fail to import there.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install build tools
+      # Build inside debian:trixie (same distro as Streamlit Cloud) so the
+      # wheel links library sonames that exist there: libjpeg.so.62,
+      # libpng16.so.16, libblas.so.3, glibc 2.41.
+      - name: Build dlib wheel in debian:trixie container
         run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake libjpeg-dev libpng-dev
-          python -m pip install --upgrade pip
-
-      - name: Build dlib wheel
-        run: pip wheel "dlib==19.24.6" --no-deps -w dist
+          docker run --rm -v "$PWD:/src" -w /src debian:trixie bash -c '
+            set -e
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              build-essential cmake ca-certificates curl \
+              libjpeg-dev libpng-dev libblas-dev liblapack-dev
+            curl -LsSf https://astral.sh/uv/install.sh | sh
+            export PATH="/root/.local/bin:$PATH"
+            uv python install 3.12
+            uv venv --python 3.12 --seed /opt/venv
+            /opt/venv/bin/pip wheel "dlib==19.24.6" --no-deps -w dist
+          '
 
       - name: Normalize wheel name and commit
         run: |
           mkdir -p wheels
-          # Keep only the cp312 linux_x86_64 wheel under a stable name
           for f in dist/dlib-19.24.6-*.whl; do
             mv "$f" "wheels/dlib-19.24.6-cp312-cp312-linux_x86_64.whl"
           done
