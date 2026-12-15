@@ -3,3 +3,6 @@ libjpeg-dev
 libpng-dev
 libgl1
 libglib2.0-0
+libblas3
+liblapack3
+libopenblas0
