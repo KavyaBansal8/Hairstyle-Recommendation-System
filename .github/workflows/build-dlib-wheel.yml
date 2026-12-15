@@ -35,6 +35,8 @@ jobs:
 
       - name: Normalize wheel name and commit
         run: |
+          # The container ran as root; reclaim ownership of the build output
+          sudo chown -R "$(id -u):$(id -g)" dist
           mkdir -p wheels
           for f in dist/dlib-19.24.6-*.whl; do
             mv "$f" "wheels/dlib-19.24.6-cp312-cp312-linux_x86_64.whl"
